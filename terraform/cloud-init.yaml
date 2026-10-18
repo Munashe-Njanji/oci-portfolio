@@ -1,0 +1,7 @@
+#cloud-config
+package_update: true
+packages: [docker.io, docker-compose-v2, docker-buildx, git, jq, python3-venv, unattended-upgrades]
+runcmd:
+  - mkdir -p /opt/portfolio
+  - git clone "${infra_repo}" /opt/portfolio/infra
+  - bash /opt/portfolio/infra/vm/install.sh
