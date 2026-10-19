@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munashe Njanji · Live systems</title>
+<meta name="description" content="Live status of the apps Munashe Njanji runs on Oracle Cloud.">
+<link rel="stylesheet" href="style.css">
+<script src="status.js" defer></script>
+</head>
+<body>
+<main>
+  <p class="brand">Munashe Njanji</p>
+  <h1>Apps I run on Oracle Cloud</h1>
+  <p class="lead">One Arm server on the free tier, built entirely from code. This page checks each app every minute through its public address.</p>
+
+  <ul class="services">
+    <li id="proxy">
+      <div><h2>Caching proxy</h2><p>An HTTP cache in Python that turns repeat requests into fast local answers.</p>
+      <p class="links"><a class="open" hidden>Try a cached request</a> <a href="https://github.com/Munashe-Njanji/caching-proxy">Source code</a></p></div>
+      <p class="state">Checking</p>
+    </li>
+    <li id="notes">
+      <div><h2>Notes</h2><p>A note-taking platform in TypeScript on Bun, Elysia and PostgreSQL.</p>
+      <p class="links"><a class="open" hidden>Open the app</a></p></div>
+      <p class="state">Checking</p>
+    </li>
+  </ul>
+
+  <p class="foot"><span id="checked"></span> <a href="https://github.com/Munashe-Njanji/oci-portfolio">How this is built and secured</a></p>
+</main>
+</body>
+</html>
