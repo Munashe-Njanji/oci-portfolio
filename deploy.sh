@@ -29,9 +29,9 @@ redact() { sed -E 's/ocid1\.[a-z0-9._-]+/ocid1.REDACTED/g; s/ssh-(ed25519|rsa) [
 tenancy=${OCI_TENANCY:-}
 [ -n "$tenancy" ] || die "OCI_TENANCY is not set. Run this in OCI Cloud Shell."
 region=${OCI_REGION:-af-johannesburg-1}
-compartment=$(oci iam compartment list --all --name portfolio --lifecycle-state ACTIVE | jq -r '.data[0].id // empty')
-[ -n "$compartment" ] || die "No compartment called 'portfolio'. Create it first."
-stack=$(rm_ stack list --all --compartment-id "$compartment" --display-name portfolio --lifecycle-state ACTIVE | jq -r '.data[0].id // empty')
+compartment=$(oci iam compartment list --all --name portifolio --lifecycle-state ACTIVE | jq -r '.data[0].id // empty')
+[ -n "$compartment" ] || die "No compartment called 'portifolio'. Create it first."
+stack=$(rm_ stack list --all --compartment-id "$compartment" --display-name portifolio --lifecycle-state ACTIVE | jq -r '.data[0].id // empty')
 
 outputs() { rm_ stack get-stack-tf-state --stack-id "$stack" --file - | jq -r '.outputs | to_entries[] | "\(.key): \(.value.value)"'; }
 
@@ -67,20 +67,20 @@ if [ "$mode" != apply ]; then
   exit
 fi
 
-groups=$(oci iam dynamic-group list --all --name portfolio-vms 2>/dev/null | jq -r '.data[0].id // empty' || true)
-[ -n "$groups" ] || echo "Warning: could not find the dynamic group 'portfolio-vms'. The apply will fail without it."
-[ -f ~/.ssh/portfolio.pub ] || die "No SSH key. Run: ssh-keygen -t ed25519 -f ~/.ssh/portfolio"
+groups=$(oci iam dynamic-group list --all --name portifolio-vms 2>/dev/null | jq -r '.data[0].id // empty' || true)
+[ -n "$groups" ] || echo "Warning: could not find the dynamic group 'portifolio-vms'. The apply will fail without it."
+[ -f ~/.ssh/portifolio.pub ] || die "No SSH key. Run: ssh-keygen -t ed25519 -f ~/.ssh/portifolio"
 admin_cidr=
 if [ "$ssh" = yes ]; then admin_cidr="$(curl -fsS https://api.ipify.org)/32"; fi
 
-jq -n --arg t "$tenancy" --arg c "$compartment" --arg r "$region" --arg k "$(cat ~/.ssh/portfolio.pub)" \
+jq -n --arg t "$tenancy" --arg c "$compartment" --arg r "$region" --arg k "$(cat ~/.ssh/portifolio.pub)" \
   --arg a "$admin_cidr" --arg d "${BASE_DOMAIN:-}" --arg o "${OCPUS:-1}" --arg m "${MEMORY_GB:-6}" \
   '{tenancy_ocid: $t, compartment_ocid: $c, region: $r, ssh_public_key: $k, admin_cidr: $a,
     base_domain: $d, ocpus: $o, memory_gb: $m}' > "$work/vars.json"
 (cd terraform && zip -q "$work/stack.zip" ./*.tf cloud-init.yaml)
 
 if [ -z "$stack" ]; then
-  stack=$(rm_ stack create --compartment-id "$compartment" --display-name portfolio --terraform-version 1.5.x \
+  stack=$(rm_ stack create --compartment-id "$compartment" --display-name portifolio --terraform-version 1.5.x \
     --config-source "$work/stack.zip" --variables "file://$work/vars.json" | jq -r .data.id)
 else
   rm_ stack update --stack-id "$stack" --force \
