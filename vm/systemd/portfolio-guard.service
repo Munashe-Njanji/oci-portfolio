@@ -1,0 +1,14 @@
+[Unit]
+Description=Stop containers reaching the instance metadata service
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Port 80 only: DNS uses the same address on port 53.
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 -p tcp --dport 80 -j DROP 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 -p tcp --dport 80 -j DROP'
+
+[Install]
+WantedBy=multi-user.target docker.service

@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the notes database
+After=network-online.target docker.service portfolio-guard.service
+Wants=network-online.target
+Requires=portfolio-guard.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/portfolio/infra/vm/backup.sh
+TimeoutStartSec=15min

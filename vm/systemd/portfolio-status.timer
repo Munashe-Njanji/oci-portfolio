@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the portfolio apps (timer)
+
+[Timer]
+OnActiveSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target
