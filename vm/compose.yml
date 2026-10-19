@@ -1,0 +1,75 @@
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - /opt/portfolio/status:/srv/status:ro
+      - caddy-data:/data
+    networks: [web]
+
+  caching-proxy:
+    <<: *hardening
+    build: /opt/portfolio/apps/caching-proxy
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 768m
+    environment:
+      CACHING_PROXY_ORIGIN: https://dummyjson.com
+      CACHING_PROXY_ADMIN_TOKEN: ${PROXY_ADMIN_TOKEN}
+      CACHING_PROXY_LOG_FORMAT: json
+      CACHING_PROXY_STALE_IF_ERROR: "300"
+    volumes: [proxy-cache:/data]
+    networks: [web]
+
+  notes:
+    <<: *hardening
+    profiles: [notes]
+    build: /opt/portfolio/apps/notes
+    cap_drop: [ALL]
+    mem_limit: 1g
+    depends_on:
+      notes-db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://notes:${NOTES_DB_PASSWORD}@notes-db:5432/notes
+      METRICS_TOKEN: ${NOTES_METRICS_TOKEN}
+      COOKIE_SECURE: "true"
+    networks: [web, notes-data]
+
+  notes-db:
+    <<: *hardening
+    profiles: [notes]
+    image: postgres:16-alpine
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_DB: notes
+      POSTGRES_PASSWORD: ${NOTES_DB_PASSWORD}
+    volumes: [notes-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notes -d notes"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [notes-data]
+
+networks:
+  web:
+  notes-data:
+    internal: true
+
+volumes:
+  caddy-data:
+  proxy-cache:
+  notes-data:

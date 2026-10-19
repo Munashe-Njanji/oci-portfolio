@@ -1,0 +1,49 @@
+(headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	encode gzip
+}
+
+{$BASE_DOMAIN} {
+	import headers
+	header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'"
+	@status path /status.json /deploy-key.txt
+	handle @status {
+		root * /srv/status
+		header Cache-Control no-store
+		file_server
+	}
+	handle {
+		root * /srv/site
+		file_server
+	}
+}
+
+proxy.{$BASE_DOMAIN} {
+	import headers
+	# The admin endpoints need a token as well. This keeps them off the internet entirely.
+	@admin {
+		path /__proxy /__proxy/*
+		not path /__proxy/health
+	}
+	respond @admin 404
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy caching-proxy:3000
+}
+
+notes.{$BASE_DOMAIN} {
+	import headers
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy notes:3000
+	handle_errors {
+		respond "Notes is not running yet." 503
+	}
+}
