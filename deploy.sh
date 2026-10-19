@@ -23,7 +23,23 @@ for arg in "$@"; do
 done
 
 die() { echo "Error: $*" >&2; exit 1; }
-rm_() { oci resource-manager "$@"; }
+rm_() { # Waits and tries again when Oracle limits the request rate.
+  local try out err
+  err=$(mktemp)
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    if out=$(oci resource-manager "$@" 2> "$err"); then
+      rm -f "$err"
+      printf '%s\n' "$out"
+      return 0
+    fi
+    grep -q TooManyRequests "$err" || break
+    echo "Oracle asked us to slow down. Waiting 1 minute (try $try of 10)." >&2
+    sleep 60
+  done
+  cat "$err" >&2
+  rm -f "$err"
+  return 1
+}
 redact() { sed -E 's/ocid1\.[a-z0-9._-]+/ocid1.REDACTED/g; s/ssh-(ed25519|rsa) [A-Za-z0-9+\/=]+/ssh-REDACTED/g; s/[0-9]{1,3}(\.[0-9]{1,3}){3}\/32/ADMIN_IP/g; s/(namespace"? *= *)"[^"]*"/\1"REDACTED"/g'; }
 
 tenancy=${OCI_TENANCY:-}
@@ -42,7 +58,7 @@ run_job() { # kind, extra options... ; sets $job and $state
   while :; do
     state=$(rm_ job get --job-id "$job" | jq -r '.data."lifecycle-state"')
     case $state in SUCCEEDED | FAILED | CANCELED) break ;; esac
-    sleep 10
+    sleep 20
   done
   rm_ job get-job-logs-content --job-id "$job" > "$work/raw"
   jq -er .data "$work/raw" > "$work/$kind.log" 2>/dev/null || cp "$work/raw" "$work/$kind.log"
